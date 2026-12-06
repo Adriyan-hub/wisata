@@ -9,22 +9,15 @@
     <!-- Google Fonts: Inter & Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500;1,9..144,600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <!-- External CSS -->
     <link rel="stylesheet" href="style.css">
+    <noscript><style>.reveal{opacity:1 !important;transform:none !important}</style></noscript>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Outfit', 'sans-serif'],
-                    },
-                }
-            }
-        };
-
-        window.handleImageError = function(imgElement, fallbackLabel, fallbackBg, rootFile, fallbackUrl) {
+        // handleImageError didefinisikan dulu & tailwind.config dijaga:
+        // bila CDN Tailwind gagal dimuat, halaman tetap jalan dan onerror
+        // gambar tidak melempar ReferenceError.
+        window.handleImageError = window.handleImageError || function(imgElement, fallbackLabel, fallbackBg, rootFile, fallbackUrl) {
             if (!imgElement) return;
             if (rootFile && !imgElement.dataset.triedRoot) {
                 imgElement.dataset.triedRoot = 'true';
@@ -39,9 +32,27 @@
             imgElement.onerror = null;
             imgElement.src = `https://placehold.co/800x600/${fallbackBg || '0f766e'}/ffffff?text=${encodeURIComponent(fallbackLabel || 'Wisata Kendal')}`;
         };
+        if (window.tailwind) tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Fraunces', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        pine: { 950: '#081f1c', 900: '#0c2e2a', 800: '#123f39', 700: '#175049', 600: '#0f766e' },
+                        cream: '#f7f3ea',
+                        sand: '#efe7d6',
+                        gold: { 400: '#e3b45c', 500: '#d9a441', 600: '#b97f22' },
+                        ink: '#1c2420',
+                    },
+                }
+            }
+        };
+
     </script>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-teal-500 selection:text-white">
+<body class="bg-cream text-ink font-sans antialiased selection:bg-gold-500 selection:text-white">
 
     <!-- Top Bar: Waktu Real-Time & Status Cloud Sync -->
     <div class="bg-slate-900 text-slate-300 text-xs sm:text-sm py-2 px-4 border-b border-slate-800">
@@ -66,7 +77,7 @@
     </div>
 
     <!-- Sticky Navigation Bar -->
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <header id="site-header" class="sticky top-0 z-40 bg-[#fbf8f1]/90 backdrop-blur-md border-b border-[#e5dcc6] shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
             <div class="flex items-center gap-3 cursor-pointer select-none" onclick="handleSecretAdminTrigger()" title="Portal Wisata Kendal">
                 <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-teal-600 to-emerald-500 flex items-center justify-center text-white font-display font-bold text-xl shadow-md shadow-teal-500/20">
@@ -74,7 +85,7 @@
                 </div>
                 <div>
                     <span class="font-display font-extrabold text-base sm:text-xl text-slate-900 tracking-tight block leading-none">Wisata Kendal</span>
-                    <span class="text-xs text-teal-700 font-semibold uppercase tracking-wider">Wonderful Indonesia</span>
+                    <span class="hidden sm:block text-xs text-teal-700 font-semibold uppercase tracking-wider">Wonderful Indonesia</span>
                 </div>
             </div>
 
@@ -88,7 +99,7 @@
             </nav>
 
             <div class="flex items-center gap-2">
-                <button type="button" onclick="openMyTicketsModal()" class="relative px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5 transition shadow-sm">
+                <button type="button" onclick="openMyTicketsModal()" class="relative px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5 transition shadow-sm whitespace-nowrap">
                     <span>🎫 Tiket Saya</span>
                     <span id="ticket-badge-count" class="px-1.5 py-0.5 rounded-full bg-teal-500 text-slate-950 font-extrabold text-[10px]">0</span>
                 </button>
@@ -109,33 +120,69 @@
     </header>
 
     <!-- Hero Section / Beranda -->
-    <section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-teal-900 via-teal-800 to-slate-900 text-white py-20 sm:py-32 px-4">
-        <div class="absolute inset-0 opacity-20 hero-pattern"></div>
-        <div class="max-w-5xl mx-auto text-center relative z-10 space-y-6">
-            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-300 font-semibold text-xs sm:text-sm tracking-wide">
-                ✨ Eksplorasi Keindahan Pesona Alam & Budaya
-            </span>
-            <h1 class="font-display font-extrabold text-4xl sm:text-6xl lg:text-7xl tracking-tight leading-tight">
-                Jelajahi Pesona Wisata <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-300">Kabupaten Kendal</span>
-            </h1>
-            <p class="text-slate-300 text-base sm:text-xl max-w-2xl mx-auto font-light leading-relaxed">
-                Temukan informasi lengkap seputar wawasan pariwisata modern, destinasi alam unggulan di Kendal, hingga pemesanan e-tiket wisata instan.
-            </p>
-            <div class="flex flex-wrap justify-center gap-4 pt-4">
-                <a href="#pemesanan" class="px-8 py-4 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-display font-bold text-base transition shadow-lg shadow-teal-500/25 flex items-center gap-2">
-                    <span>🎟️ Pesan Tiket Sekarang</span>
-                </a>
-                <a href="#destinasi" class="px-8 py-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-display font-bold text-base transition backdrop-blur-sm">
-                    Lihat Destinasi Wisata
-                </a>
+    <section id="beranda" class="hero-editorial relative overflow-hidden px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-16 sm:pb-24">
+        <div class="hero-grain" aria-hidden="true"></div>
+        <div class="max-w-7xl mx-auto relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+                <div class="lg:col-span-7 space-y-6 sm:space-y-7">
+                    <p class="hero-eyebrow reveal"><span class="hero-eyebrow-line"></span>Kabupaten Kendal &mdash; Jawa Tengah, Indonesia</p>
+                    <h1 class="reveal font-display font-semibold text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[4.4rem] tracking-tight text-pine-950">
+                        Jelajahi pesona<br>
+                        <em class="hero-italic">wisata Kendal,</em><br>
+                        <span class="hero-typed-wrap"><span id="hero-typed" class="hero-typed">Curug Sewu</span><span class="hero-caret" aria-hidden="true"></span></span>
+                    </h1>
+                    <p class="reveal text-slate-600 text-base sm:text-lg max-w-xl leading-relaxed">
+                        Dari air terjun tertinggi di Jawa Tengah sampai sunrise di pesisir utara &mdash; semua
+                        informasi destinasi, kuota harian, dan e-tiket instan ada di satu loket.
+                    </p>
+                    <div class="reveal flex flex-wrap items-center gap-3 pt-1">
+                        <a href="#pemesanan" class="btn-shine px-7 py-3.5 rounded-full bg-pine-900 hover:bg-pine-800 text-white font-display font-semibold text-base transition shadow-lg shadow-pine-900/25 flex items-center gap-2">
+                            <span>Pesan Tiket Sekarang</span><span aria-hidden="true">&rarr;</span>
+                        </a>
+                        <a href="#destinasi" class="px-7 py-3.5 rounded-full bg-white/70 hover:bg-white border border-[#d8cdb2] text-pine-900 font-display font-semibold text-base transition">
+                            Lihat 7 Destinasi
+                        </a>
+                    </div>
+                    <dl class="reveal hero-stats grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-[#e0d5bd] max-w-xl">
+                        <div><dt class="hero-stat-label">Destinasi</dt><dd class="hero-stat-num"><span data-count="7">0</span></dd></div>
+                        <div><dt class="hero-stat-label">Kuota / hari</dt><dd class="hero-stat-num"><span data-count="890">0</span></dd></div>
+                        <div><dt class="hero-stat-label">Curug tertinggi</dt><dd class="hero-stat-num"><span data-count="80">0</span> m</dd></div>
+                        <div><dt class="hero-stat-label">Tiket termurah</dt><dd class="hero-stat-num">Rp <span data-count="5000">0</span></dd></div>
+                    </dl>
+                </div>
+                <div class="lg:col-span-5 relative reveal">
+                    <div class="hero-photo-stack relative" id="hero-photo-stack">
+                        <figure class="hero-photo-main overflow-hidden rounded-[2rem] shadow-2xl shadow-pine-900/30 border-4 border-white">
+                            <img src="curug-sewu.jpg" alt="Air Terjun Curug Sewu, Patean, Kendal" class="hero-img-main w-full h-[320px] sm:h-[420px] object-cover" onerror="handleImageError(this, 'Curug Sewu', '0c2e2a', 'curug-sewu.jpg', '')">
+                            <figcaption class="hero-caption">
+                                <span class="hero-caption-eyebrow">Destinasi ikonik</span>
+                                <span class="hero-caption-title">Curug Sewu &mdash; 80 meter</span>
+                            </figcaption>
+                        </figure>
+                        <figure class="hero-photo-small overflow-hidden rounded-3xl shadow-xl shadow-pine-900/25 border-4 border-white">
+                            <img src="kebun-teh-medini.jpg" alt="Kebun Teh Medini, Limbangan, Kendal" class="w-full h-full object-cover" onerror="handleImageError(this, 'Kebun Teh Medini', '0c2e2a', 'kebun-teh-medini.jpg', '')">
+                        </figure>
+                        <div class="hero-stamp" aria-hidden="true">
+                            <svg viewBox="0 0 100 100" class="hero-stamp-svg"><defs><path id="stamp-circle" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs><text><textPath href="#stamp-circle">WISATA KENDAL &bull; WONDERFUL INDONESIA &bull; EST. 2026 &bull; </textPath></text></svg>
+                            <span class="hero-stamp-core">&#10022;</span>
+                        </div>
+                        <div class="hero-live-chip"><span class="hero-live-dot"></span><span id="hero-live-text">Kuota hari ini masih tersedia</span></div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
+    <div class="hero-marquee" aria-hidden="true">
+        <div class="hero-marquee-track">
+            <span>Curug Sewu</span><i>&#10022;</i><span>Pantai Cahaya</span><i>&#10022;</i><span>Kebun Teh Medini</span><i>&#10022;</i><span>Hutan Pinus Nglimut</span><i>&#10022;</i><span>Pantai Ngebum</span><i>&#10022;</i><span>Pulau Tiban</span><i>&#10022;</i><span>Curug Lawe Sicepit</span><i>&#10022;</i>
+            <span>Curug Sewu</span><i>&#10022;</i><span>Pantai Cahaya</span><i>&#10022;</i><span>Kebun Teh Medini</span><i>&#10022;</i><span>Hutan Pinus Nglimut</span><i>&#10022;</i><span>Pantai Ngebum</span><i>&#10022;</i><span>Pulau Tiban</span><i>&#10022;</i><span>Curug Lawe Sicepit</span><i>&#10022;</i>
+        </div>
+    </div>
 
     <!-- Bagian Pengertian Pariwisata -->
-    <section id="pengertian" class="py-20 px-4 max-w-7xl mx-auto">
+    <section id="pengertian" class="reveal-section py-20 px-4 max-w-7xl mx-auto">
         <div class="text-center max-w-3xl mx-auto mb-16 space-y-4">
-            <span class="text-teal-700 font-bold uppercase tracking-widest text-xs">Wawasan Dasar</span>
+            <span class="section-eyebrow">Wawasan Dasar</span>
             <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900">Apa itu Kepariwisataan?</h2>
             <div class="w-20 h-1.5 bg-teal-600 mx-auto rounded-full"></div>
             <p class="text-slate-600 text-base sm:text-lg leading-relaxed">
@@ -186,10 +233,10 @@
     </section>
 
     <!-- Bagian Destinasi Wisata Kabupaten Kendal -->
-    <section id="destinasi" class="py-20 bg-slate-100/70 border-t border-slate-200 px-4">
+    <section id="destinasi" class="reveal-section py-20 bg-slate-100/70 border-t border-slate-200 px-4">
         <div class="max-w-7xl mx-auto">
             <div class="text-center max-w-3xl mx-auto mb-10 space-y-4">
-                <span class="text-teal-700 font-bold uppercase tracking-widest text-xs">Rekomendasi Utama</span>
+                <span class="section-eyebrow">Rekomendasi Utama</span>
                 <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900">Destinasi Wisata Kabupaten Kendal</h2>
                 <div class="w-20 h-1.5 bg-teal-600 mx-auto rounded-full"></div>
                 <p class="text-slate-600 text-base sm:text-lg">
@@ -200,7 +247,7 @@
                 <div class="pt-4 max-w-2xl mx-auto flex flex-col sm:flex-row gap-2.5">
                     <div class="relative flex-1">
                         <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-                        <input type="text" id="dest-search-input" oninput="renderDestinationsGrid()" placeholder="Ketik huruf depan wisata (cth: C untuk Curug, A untuk Air Terjun)..." class="w-full bg-white border border-slate-300 rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-teal-600 shadow-sm">
+                        <input type="text" id="dest-search-input" oninput="renderDestinationsGrid()" data-typing-field placeholder="Ketik huruf depan wisata (cth: C untuk Curug, A untuk Air Terjun)..." class="w-full bg-white border border-slate-300 rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-teal-600 shadow-sm">
                     </div>
                     <select id="dest-sort-select" onchange="renderDestinationsGrid()" class="bg-white border border-slate-300 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:border-teal-600 shadow-sm">
                         <option value="default">Urutkan: Rekomendasi</option>
@@ -224,7 +271,7 @@
     </section>
 
     <!-- Bagian Pemesanan Tiket Wisata Online (3 TAB LOKET DIGITAL + SISA KUOTA PUBLIK REAL-TIME) -->
-    <section id="pemesanan" class="py-20 bg-slate-50 border-y border-slate-200 px-4">
+    <section id="pemesanan" class="reveal-section py-20 bg-slate-50 border-y border-slate-200 px-4">
         <div class="max-w-5xl mx-auto">
             <div class="text-center max-w-3xl mx-auto mb-10 space-y-4">
                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-teal-50 text-teal-700 font-bold uppercase tracking-widest text-xs border border-teal-200">
@@ -303,7 +350,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Nama Lengkap Pemesan *</label>
-                            <input type="text" id="book-nama" required placeholder="Contoh: Budi Santoso" class="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:border-teal-600">
+                            <input type="text" id="book-nama" required placeholder="Contoh: Budi Santoso" data-typing-field class="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:border-teal-600">
                         </div>
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Nomor WhatsApp / HP *</label>
@@ -438,7 +485,7 @@
 
                     <div class="pt-4 border-t border-slate-800 flex justify-between items-center">
                         <span class="text-xs text-slate-400 uppercase font-bold tracking-wider">Total Pembayaran</span>
-                        <span id="sum-total-bayar" class="font-display font-extrabold text-3xl text-teal-400">Rp 27.000</span>
+                        <span id="sum-total-bayar" class="font-display font-semibold text-3xl text-gold-400">Rp 27.000</span>
                     </div>
 
                     <div class="bg-slate-800/80 p-4 rounded-2xl border border-slate-700/70 text-xs text-slate-300 space-y-1.5">
@@ -502,10 +549,10 @@
     </section>
 
     <!-- Bagian Ulasan & Pengalaman Wisatawan (Tersinkronisasi ke Cloud Publik) -->
-    <section id="ulasan" class="py-20 bg-white border-b border-slate-200 px-4">
+    <section id="ulasan" class="reveal-section py-20 bg-white border-b border-slate-200 px-4">
         <div class="max-w-7xl mx-auto">
             <div class="text-center max-w-3xl mx-auto mb-14 space-y-4">
-                <span class="text-teal-700 font-bold uppercase tracking-widest text-xs">Testimoni Publik</span>
+                <span class="section-eyebrow">Testimoni Publik</span>
                 <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900">Ulasan & Cerita Pengunjung</h2>
                 <div class="w-20 h-1.5 bg-teal-600 mx-auto rounded-full"></div>
                 <p class="text-slate-600 text-base sm:text-lg">
@@ -555,10 +602,10 @@
     </section>
 
     <!-- Bagian Etika, Akses Rute & Kontak Darurat -->
-    <section id="etika" class="py-20 px-4 max-w-7xl mx-auto space-y-16">
+    <section id="etika" class="reveal-section py-20 px-4 max-w-7xl mx-auto space-y-16">
         <div>
             <div class="text-center max-w-3xl mx-auto mb-12 space-y-4">
-                <span class="text-teal-700 font-bold uppercase tracking-widest text-xs">Panduan Wisatawan</span>
+                <span class="section-eyebrow">Panduan Wisatawan</span>
                 <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900">Etika & Tips Berkunjung</h2>
                 <div class="w-20 h-1.5 bg-teal-600 mx-auto rounded-full"></div>
                 <p class="text-slate-600 text-base sm:text-lg">
@@ -1193,7 +1240,7 @@
             </div>
 
             <form onsubmit="handleAiChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex gap-2">
-                <input type="text" id="ai-chat-input" placeholder="Tanya rute, kuota tiket, atau kuliner..." class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-teal-600">
+                <input type="text" id="ai-chat-input" placeholder="Tanya rute, kuota tiket, atau kuliner..." data-typing-field class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-teal-600">
                 <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-sm transition">Kirim</button>
             </form>
         </div>
@@ -2376,7 +2423,7 @@
                 `;
             }
 
-            filteredIds.forEach(id => {
+            filteredIds.forEach((id, idx) => {
                 const d = destinationsData[id];
                 const quotaInfo = getRemainingQuota(id, selectedDate);
                 const isSoldOut = quotaInfo.remaining <= 0;
@@ -2391,7 +2438,7 @@
                 const fallbackUrl = fallbackInfo.fallbackUrl || '';
 
                 const card = document.createElement('div');
-                card.className = 'bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xl shadow-slate-100 flex flex-col justify-between group hover:-translate-y-1.5 transition duration-300 relative';
+                card.className = 'dest-card bg-white rounded-[1.75rem] border border-[#e8dfc9] overflow-hidden shadow-[0_18px_40px_-18px_rgba(12,46,42,0.25)] flex flex-col justify-between group hover:-translate-y-1.5 transition duration-300 relative';
                 
                 let adminEditButtonHTML = '';
                 let changePhotoBtnHTML = '';
@@ -2453,6 +2500,7 @@
                         </button>
                     </div>
                 `;
+                card.style.animationDelay = (idx * 70) + 'ms';
                 grid.appendChild(card);
             });
             syncBookingDropdown();
@@ -3507,5 +3555,6 @@
             }, 20000);
         });
     </script>
+<script src="redesign.js"></script>
 </body>
 </html>
