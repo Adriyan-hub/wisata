@@ -36,7 +36,7 @@
 <div class="bg-forest text-white/85 text-[11px] sm:text-xs">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-3">
     <span class="flex items-center gap-2 font-semibold"><i data-lucide="clock" class="w-3.5 h-3.5 text-glow"></i><span id="realtime-clock">Memuat waktu...</span></span>
-    <span class="hidden sm:flex items-center gap-2"><span class="live-dot"></span><span id="cloud-sync-indicator">Kuota Publik Aktif — TerraVibe Kendal</span></span>
+    <span class="hidden sm:flex items-center gap-2"><span class="live-dot"></span><span id="local-data-indicator">Data Lokal Aktif — TerraVibe Kendal</span></span>
     <a href="https://wa.me/62895411366802" target="_blank" rel="noopener" class="hidden md:flex items-center gap-1.5 font-bold text-emerald-300 hover:text-white transition"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i>WA Loket 0895-4113-66802</a>
   </div>
 </div>
@@ -689,7 +689,7 @@
   <div class="border-t border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-white/50">
       <p>© 2026 TerraVibe — Wisata Alam Kabupaten Kendal, Jawa Tengah. Dibangun untuk para penjelajah.</p>
-      <p class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-glow"></i>Data tersimpan lokal di perangkatmu • Firebase opsional</p>
+      <p class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-glow"></i>Data tersimpan lokal di perangkatmu</p>
     </div>
   </div>
 </footer>
@@ -795,7 +795,7 @@
 <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-forest/80 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
   <div class="modal-box bg-white rounded-[2rem] max-w-sm w-full shadow-2xl p-6 sm:p-7">
     <h3 class="font-extrabold text-xl text-forest flex items-center gap-2"><i data-lucide="shield-check" class="w-6 h-6 text-emerald-600"></i>Masuk Admin</h3>
-    <p class="text-xs text-slate-500 mt-1">Kelola destinasi, kuota, dan publikasi cloud. (Demo: admin / kendal2026)</p>
+    <p class="text-xs text-slate-500 mt-1">Kelola destinasi dan kuota (tersimpan lokal). (Demo: admin / kendal2026)</p>
     <form onsubmit="submitAdminLogin(event)" class="mt-5 space-y-3">
       <input type="text" id="admin-username" required placeholder="Username (admin)" class="tv-input w-full border border-[#E3DDCE] rounded-xl px-4 py-2.5 text-sm">
       <input type="password" id="admin-password" required placeholder="Password" class="tv-input w-full border border-[#E3DDCE] rounded-xl px-4 py-2.5 text-sm">
@@ -816,7 +816,7 @@
     <div class="flex gap-2 px-6 pt-5 flex-wrap">
       <button type="button" id="tab-btn-destinasi" onclick="switchAdminTab('destinasi')" class="tab-btn active px-4 py-2.5 rounded-xl font-bold text-xs bg-forest text-white">Kelola Destinasi &amp; Kuota</button>
       <button type="button" id="tab-btn-tambah" onclick="switchAdminTab('tambah')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-sand text-slate-600">Buat Destinasi</button>
-      <button type="button" id="tab-btn-github" onclick="switchAdminTab('github')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-sand text-slate-600">Publish Publik (Cloud)</button>
+      <button type="button" id="tab-btn-github" onclick="switchAdminTab('github')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-sand text-slate-600">Data Lokal</button>
       <button type="button" id="tab-btn-pesanan" onclick="switchAdminTab('pesanan')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-sand text-slate-600">Pesanan <span id="admin-bookings-badge" class="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">0</span></button>
     </div>
     <div class="p-6 max-h-[62vh] overflow-y-auto space-y-5">
@@ -852,18 +852,8 @@
         <button type="button" onclick="createDestination()" class="btn btn-shine w-full py-3 rounded-2xl bg-forest text-white font-bold text-sm">Tambah Destinasi</button>
       </div>
       <div id="admin-tab-github" class="hidden space-y-3">
-        <h4 class="font-extrabold text-forest">Publish Publik (Cloud)</h4>
-        <p class="text-xs text-slate-500 leading-relaxed">Isi URL Firebase Realtime Database untuk sinkronisasi kuota &amp; destinasi ke semua pengunjung. Tanpa ini, perubahan hanya tersimpan lokal di perangkat ini.</p>
-        <div><label class="text-xs font-bold text-slate-600">URL Firebase Database</label><input id="fb-db-url" placeholder="https://nama-project-default-rtdb.firebaseio.com" class="tv-input w-full mt-1 border border-[#E3DDCE] rounded-xl px-3 py-2 text-xs font-mono"></div>
-        <div class="grid sm:grid-cols-2 gap-3">
-          <div><label class="text-xs font-bold text-slate-600">GitHub Owner</label><input id="gh-owner" placeholder="Adriyan-hub" class="tv-input w-full mt-1 border border-[#E3DDCE] rounded-xl px-3 py-2 text-sm"></div>
-          <div><label class="text-xs font-bold text-slate-600">GitHub Repo</label><input id="gh-repo" placeholder="wisata" class="tv-input w-full mt-1 border border-[#E3DDCE] rounded-xl px-3 py-2 text-sm"></div>
-        </div>
-        <div><label class="text-xs font-bold text-slate-600">GitHub Token (opsional, untuk upload foto publik)</label><input type="password" id="gh-token" placeholder="Token GitHub (tidak wajib)" class="tv-input w-full mt-1 border border-[#E3DDCE] rounded-xl px-3 py-2 text-xs"></div>
-        <div class="flex gap-2 flex-wrap">
-          <button type="button" onclick="saveCloudSettings()" class="btn flex-1 py-3 rounded-2xl bg-forest text-white font-bold text-sm">Simpan Pengaturan</button>
-          <button type="button" onclick="publishAllPublicData()" class="btn flex-1 py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm">Publikasikan Sekarang</button>
-        </div>
+        <h4 class="font-extrabold text-forest">Data Lokal</h4>
+        <p class="text-xs text-slate-500 leading-relaxed">Kuota, destinasi, pesanan, dan ulasan tersimpan lokal di perangkat ini (localStorage). Tidak ada sinkronisasi ke server eksternal.</p>
       </div>
       <div id="admin-tab-pesanan" class="hidden space-y-3">
         <h4 class="font-extrabold text-forest">Daftar Pesanan</h4>

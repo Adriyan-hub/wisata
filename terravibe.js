@@ -1,7 +1,7 @@
 /* ==========================================================================
    TerraVibe — logika utama (vanilla JS, tanpa build step)
-   - Data destinasi dipertahankan dari portal lama; Firebase dipertahankan
-     sebagai sinkronisasi opsional dengan fallback data lokal.
+   - Data destinasi dipertahankan dari portal lama; semua data
+     tersimpan lokal di perangkat (localStorage).
    - State komunitas & dashboard tersimpan di localStorage perangkat.
    ========================================================================== */
 (function () {
@@ -21,7 +21,6 @@
   function readStore(k, fb) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
 
   /* ---------- konstanta & state ---------- */
-  var DEFAULT_PUBLIC_FIREBASE_URL = 'https://adriyan-hub-default-rtdb.firebaseio.com';
   var OFFICIAL_WA_DISPLAY = '0895411366802';
   var OFFICIAL_WA_INTL = '62895411366802';
   var DATA = (window.TERRAVIBE_DATA || {});
@@ -66,23 +65,10 @@
     return { temp: base.temp + off, cond: conds[(seed + day) % conds.length] };
   }
 
-  /* ---------- Firebase (opsional, timeout 4 dtk, fallback lokal) ---------- */
-  function fetchWithTimeout(url, opts, ms) {
-    var ctrl = new AbortController();
-    var t = setTimeout(function () { ctrl.abort(); }, ms || 4000);
-    var o = opts || {}; o.signal = ctrl.signal;
-    return fetch(url, o).finally(function () { clearTimeout(t); });
-  }
-  function getCloudConfig() {
-    try {
-      var fbUrl = localStorage.getItem('kendal_fb_db_url') || DEFAULT_PUBLIC_FIREBASE_URL;
-      if (fbUrl && fbUrl.endsWith('/')) fbUrl = fbUrl.slice(0, -1);
-      return { fbUrl: fbUrl, owner: localStorage.getItem('kendal_gh_owner') || 'Adriyan-hub', repo: localStorage.getItem('kendal_gh_repo') || 'wisata', token: localStorage.getItem('kendal_gh_token') || '' };
-    } catch (e) { return { fbUrl: DEFAULT_PUBLIC_FIREBASE_URL, owner: 'Adriyan-hub', repo: 'wisata', token: '' }; }
-  }
-  function updateCloudStatusBadge() {
-    var el = $('#cloud-sync-indicator'); if (!el) return;
-    el.textContent = 'Kuota Publik Aktif — TerraVibe Kendal';
+  /* ---------- data lokal (localStorage) ---------- */
+  function updateLocalStatusBadge() {
+    var el = $('#local-data-indicator'); if (!el) return;
+    el.textContent = 'Data Lokal Aktif — TerraVibe Kendal';
   }
   function saveLocalDestinations() { store('kendal_wisata_destinations_v19', destinationsData); }
   function saveLocalBookingsCache() {
@@ -93,45 +79,17 @@
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem('kendal_wisata_destinations_v19') || 'null'); } catch (e) {}
     destinationsData = Object.assign({}, defaultDestinationsData, saved || {});
-    var cfg = getCloudConfig();
-    if (cfg.fbUrl) {
-      try {
-        var res = await fetchWithTimeout(cfg.fbUrl + '/destinations.json?t=' + Date.now(), {}, 4000);
-        if (res.ok) { var cloud = await res.json(); if (cloud && typeof cloud === 'object') { destinationsData = Object.assign({}, destinationsData, cloud); saveLocalDestinations(); } }
-      } catch (e) { /* offline / diblokir proxy: pakai data lokal */ }
-    }
   }
-  async function syncGlobalBookingsFromCloud(showNotif) {
-    var cfg = getCloudConfig();
+  async function loadLocalBookingsAndReviews(showNotif) {
     var localBookings = readStore('kendal_wisata_bookings_v1', []);
     var localReviews = readStore('kendal_wisata_reviews_v1', []);
     myLocalBookingCodes = readStore('kendal_my_booking_codes_v1', []);
     globalBookings = localBookings.slice();
     globalReviews = localReviews.slice();
     if (globalReviews.length === 0) globalReviews = (DATA.defaultReviews || []).slice();
-    if (cfg.fbUrl) {
-      try {
-        var rb = await fetchWithTimeout(cfg.fbUrl + '/bookings.json?t=' + Date.now(), {}, 4000);
-        if (rb.ok) { var cb = await rb.json(); if (Array.isArray(cb) && cb.length) globalBookings = cb; }
-        var rr = await fetchWithTimeout(cfg.fbUrl + '/reviews.json?t=' + Date.now(), {}, 4000);
-        if (rr.ok) { var cr = await rr.json(); if (Array.isArray(cr) && cr.length) globalReviews = cr; }
-      } catch (e) {}
-    }
     saveLocalBookingsCache();
-    if (showNotif) showToast('Data kuota & tiket publik diperbarui.');
+    if (showNotif) showToast('Data kuota & tiket lokal diperbarui.');
   }
-  async function pushNewBookingToPublicCloud(rec) {
-    var cfg = getCloudConfig(); if (!cfg.fbUrl) return;
-    try { await fetchWithTimeout(cfg.fbUrl + '/bookings.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(globalBookings) }, 4000); } catch (e) {}
-  }
-  async function publishAllPublicData() {
-    var cfg = getCloudConfig(); var ok = false;
-    if (cfg.fbUrl) {
-      try { var r = await fetchWithTimeout(cfg.fbUrl + '/destinations.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(destinationsData) }, 5000); if (r.ok) ok = true; } catch (e) {}
-    }
-    showToast(ok ? 'Berhasil dipublikasikan ke Cloud untuk seluruh pengunjung.' : 'Tidak bisa terhubung ke Cloud — perubahan tersimpan lokal dulu.');
-  }
-  window.publishAllPublicData = publishAllPublicData;
 
   /* ---------- kuota ---------- */
   function getSoldTicketsForDate(destId, dateStr) {
@@ -358,7 +316,7 @@
     if (live) { var dt = c.dateStr ? new Date(c.dateStr + 'T00:00:00') : null; live.textContent = dt && !isNaN(dt) ? 'Kuota ' + dt.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) + ' masih tersedia' : 'Kuota hari ini masih tersedia'; }
   }
   window.updateBookingSummary = updateBookingSummary;
-  function refreshGlobalDataAndSummary() { syncGlobalBookingsFromCloud(false).then(function () { populateSelects(); renderDestinationsGrid(); updateBookingSummary(); }); }
+  function refreshGlobalDataAndSummary() { loadLocalBookingsAndReviews(false).then(function () { populateSelects(); renderDestinationsGrid(); updateBookingSummary(); }); }
   window.refreshGlobalDataAndSummary = refreshGlobalDataAndSummary;
   function bookDestination(id) {
     var sel = $('#book-destinasi'); if (sel) { sel.value = id; }
@@ -373,7 +331,7 @@
     var nama = $('#book-nama').value.trim(), hp = $('#book-hp').value.trim();
     var tanggal = $('#book-tanggal').value, sesi = $('#book-sesi').value, metode = $('#book-metode').value;
     if (c.totalVisitors <= 0) { showToast('Minimal pilih 1 pengunjung.'); return; }
-    await syncGlobalBookingsFromCloud(false);
+    await loadLocalBookingsAndReviews(false);
     var quotaInfo = getRemainingQuota(c.destId, tanggal);
     if (quotaInfo.remaining <= 0) { showToast('Maaf, kuota tiket untuk tanggal ini baru saja habis.'); return; }
     if (c.totalVisitors > quotaInfo.remaining) { showToast('Sisa kuota publik hanya ' + quotaInfo.remaining + ' tiket. Kurangi jumlah pengunjung.'); return; }
@@ -389,7 +347,6 @@
     renderDestinationsGrid(); updateBookingSummary(); renderDashboard(); updateTicketBadge();
     currentGeneratedTicket = rec;
     showEticketModal(rec);
-    await pushNewBookingToPublicCloud(rec);
     showToast('E-Tiket terbit! Kirim konfirmasi ke WA 0895411366802.');
   }
   window.submitTicketBooking = submitTicketBooking;
@@ -989,7 +946,7 @@
         '<label class="flex items-center gap-2.5"><input type="checkbox" id="set-notif-trip" ' + (prof.notifTrip ? 'checked' : '') + ' class="w-4 h-4">Pengingat perjalanan &amp; kuota</label>' +
         '<label class="flex items-center gap-2.5"><input type="checkbox" id="set-notif-forum" ' + (prof.notifForum ? 'checked' : '') + ' class="w-4 h-4">Balasan forum &amp; komentar</label></div>' +
         '<button type="button" onclick="saveSettings()" class="btn btn-shine mt-5 px-5 py-3 rounded-2xl bg-forest text-white font-bold text-sm">Simpan Pengaturan</button></div>' +
-        '<div><h3 class="font-extrabold text-forest">Data &amp; Admin</h3><p class="text-sm text-slate-500 leading-relaxed mt-2">Booking, wishlist, poin, dan postingan tersimpan lokal di perangkat ini. Sinkronisasi cloud (Firebase) bersifat opsional dan diatur dari Dashboard Admin.</p>' +
+        '<div><h3 class="font-extrabold text-forest">Data &amp; Admin</h3><p class="text-sm text-slate-500 leading-relaxed mt-2">Booking, wishlist, poin, dan postingan tersimpan lokal di perangkat ini. Tidak ada sinkronisasi ke server eksternal.</p>' +
         '<div class="flex flex-wrap gap-2 mt-4"><button type="button" onclick="openAdminLogin()" class="btn px-4 py-2.5 rounded-xl bg-forest text-white text-xs font-bold">Masuk Admin</button><button type="button" onclick="if(confirm(\'Hapus semua data lokal TerraVibe di perangkat ini?\')){localStorage.clear();location.reload();}" class="btn px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">Hapus Data Lokal</button></div>' +
         '<p class="text-xs text-slate-400 mt-4">Eco-Rewards saat ini: <b class="text-forest">' + points + ' poin</b> • Lencana: <b class="text-forest">' + badge + '</b></p></div>' +
         '</div>';
@@ -1039,7 +996,6 @@
       var b = document.getElementById('tab-btn-' + t);
       if (b) { b.classList.toggle('bg-forest', t === tab); b.classList.toggle('text-white', t === tab); b.classList.toggle('bg-sand', t !== tab); b.classList.toggle('text-slate-600', t !== tab); }
     });
-    if (tab === 'github') { var cfg = getCloudConfig(); var f = $('#fb-db-url'); if (f) f.value = cfg.fbUrl; var o = $('#gh-owner'); if (o) o.value = cfg.owner; var r = $('#gh-repo'); if (r) r.value = cfg.repo; }
   }
   window.switchAdminTab = switchAdminTab;
   function renderAdminLists() {
@@ -1073,7 +1029,7 @@
     d.ticket = formatRupiah(d.priceWeekday) + ' (Weekday) / ' + formatRupiah(d.priceWeekend) + ' (Weekend)';
     saveLocalDestinations(); populateSelects(); renderDestinationsGrid(); renderAdminLists(); updateBookingSummary();
     $('#admin-edit-box').classList.add('hidden');
-    showToast('Destinasi diperbarui (tersimpan lokal). Publikasikan via tab Cloud agar tampil untuk semua orang.');
+    showToast('Destinasi diperbarui (tersimpan lokal di perangkat ini).');
   }
   window.saveEditedDestination = saveEditedDestination;
   function createDestination() {
@@ -1096,16 +1052,6 @@
   }
   window.createDestination = createDestination;
   function initMapPinsRefresh() { populateSelects(); }
-  function saveCloudSettings() {
-    try {
-      localStorage.setItem('kendal_fb_db_url', $('#fb-db-url').value.trim());
-      localStorage.setItem('kendal_gh_owner', $('#gh-owner').value.trim() || 'Adriyan-hub');
-      localStorage.setItem('kendal_gh_repo', $('#gh-repo').value.trim() || 'wisata');
-      localStorage.setItem('kendal_gh_token', $('#gh-token').value.trim());
-    } catch (e) {}
-    showToast('Pengaturan Cloud & GitHub Publik tersimpan.');
-  }
-  window.saveCloudSettings = saveCloudSettings;
   function openPhotoModal(id) {
     $('#photo-dest-id').value = id;
     var d = destinationsData[id];
@@ -1165,7 +1111,7 @@
     var lower = q.toLowerCase();
     var answer;
     if (/promo|kupon|diskon|voucher/.test(lower)) answer = 'Kode promo aktif: KENDAL10 (diskon 10%) dan LIBURAN10K (potongan Rp 10.000). Rombongan 10 tiket atau lebih otomatis diskon 10% lagi. Anak 4–12 tahun diskon 50%.';
-    else if (/kuota|sisa|habis|tersedia/.test(lower)) { var ids = Object.keys(destinationsData); var parts = ids.slice(0, 4).map(function (id) { var d = destinationsData[id]; var r = getRemainingQuota(id, todayISO()); return d.name + ': sisa ' + r.remaining + '/' + r.total; }); answer = 'Sisa kuota hari ini (berdasarkan booking di perangkat ini): ' + parts.join(' • ') + '. Kuota bisa berubah bila ada booking baru dari pengunjung lain (Firebase).'; }
+    else if (/kuota|sisa|habis|tersedia/.test(lower)) { var ids = Object.keys(destinationsData); var parts = ids.slice(0, 4).map(function (id) { var d = destinationsData[id]; var r = getRemainingQuota(id, todayISO()); return d.name + ': sisa ' + r.remaining + '/' + r.total; }); answer = 'Sisa kuota hari ini (berdasarkan booking di perangkat ini): ' + parts.join(' • ') + '. Kuota dihitung dari booking yang tersimpan di perangkat ini.'; }
     else if (/harga|tiket|bayar|berapa/.test(lower)) answer = 'Harga weekday mulai Rp 5.000 (Curug Lawe Sicepit, Hutan Pinus Nglimut, Pantai Ngebum) sampai Rp 20.000 (Pantai Cahaya). Weekend sedikit lebih mahal. Parkir motor Rp 3.000, mobil Rp 5.000.';
     else if (/pulau|tiban/.test(lower)) answer = 'Pulau Tiban Patebon: satu-satunya pulau pasir di Kendal. Tiket perahu PP Rp 13.000 (weekday) / Rp 15.000 (weekend), buka 06:00–17:00. Cek pasang surut sebelum menyeberang.';
     else if (/teh|medini/.test(lower)) answer = 'Kebun Teh Medini di 2.050 mdpl, 386 hektar, peninggalan kolonial Belanda. Datang pagi untuk melihat pemetik teh dan kabut — bawa jaket tebal. Tiket Rp 10.000/Rp 12.000.';
@@ -1258,9 +1204,9 @@
     if (dateInput) { dateInput.value = tomorrowISO(); dateInput.min = todayISO(); }
     var heroDate = $('#hero-date'); if (heroDate) { heroDate.min = todayISO(); }
     checkAdminSession();
-    updateCloudStatusBadge();
+    updateLocalStatusBadge();
     await loadDestinationsData();
-    await syncGlobalBookingsFromCloud(false);
+    await loadLocalBookingsAndReviews(false);
     populateSelects();
     renderDestinationsGrid();
     renderStories();
@@ -1275,7 +1221,7 @@
     /* 3D & AR: beri waktu CDN termuat, lalu fallback otomatis bila gagal */
     setTimeout(initMap3D, 400);
     setTimeout(initArViewer, 600);
-    setInterval(function () { syncGlobalBookingsFromCloud(false).then(function () { renderDestinationsGrid(); updateBookingSummary(); }); }, 20000);
+    setInterval(function () { loadLocalBookingsAndReviews(false).then(function () { renderDestinationsGrid(); updateBookingSummary(); }); }, 20000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
